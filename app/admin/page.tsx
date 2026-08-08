@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { isAuthed, isAdminConfigured } from "@/lib/admin-auth";
+import { isAdminAccessAllowed } from "@/lib/admin-access";
 import { listOrders, type Order } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +77,12 @@ export default async function AdminPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const params = await searchParams;
+
+  // Re-checked here, independently of proxy.ts, so the page is never
+  // reachable even if the proxy layer is bypassed or misconfigured.
+  if (!isAdminAccessAllowed((await headers()).get("host"))) {
+    notFound();
+  }
 
   if (!isAdminConfigured()) {
     return (

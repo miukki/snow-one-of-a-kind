@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE, checkPassword, isAdminConfigured } from "@/lib/admin-auth";
+import { isAdminAccessAllowed } from "@/lib/admin-access";
 
 export async function POST(request: NextRequest) {
+  // Independent of proxy.ts: no cookie can be minted off a non-local host,
+  // so a leaked password alone is not enough to reach orders remotely.
+  if (!isAdminAccessAllowed(request.headers.get("host"))) {
+    return new NextResponse(null, { status: 404 });
+  }
+
   if (!isAdminConfigured()) {
     return NextResponse.json(
       { error: "ADMIN_PASSWORD is not set on the server" },
